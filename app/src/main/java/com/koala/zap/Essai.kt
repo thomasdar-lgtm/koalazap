@@ -22,8 +22,8 @@ enum class Verdict { OUI, NON, PASSE }
 data class Etape(val id: String, val titre: String, val consigne: String, val question: String, val boutons: List<Pair<String, String>>)
 
 val ETAPES_LG = listOf(
-    Etape("volume1", "Le son", "Mets un programme avec du son, puis essaie.", "Le son de la barre change ?", listOf("Son −" to "v1-", "Son +" to "v1+")),
-    Etape("volume2", "Le son, autre méthode", "Même essai, par un autre chemin.", "Le son de la barre change ?", listOf("Son −" to "v2-", "Son +" to "v2+")),
+    Etape("volume1", "Le son", "Mets un programme avec du son, puis essaie.", "Le son change ?", listOf("Son −" to "v1-", "Son +" to "v1+")),
+    Etape("volume2", "Le son, autre méthode", "Même essai, par un autre chemin.", "Le son change ?", listOf("Son −" to "v2-", "Son +" to "v2+")),
     Etape("fleches", "Les flèches", "Ouvre l'accueil, puis déplace-toi.", "La télé suit bien ?", listOf("Accueil" to "HOME", "←" to "LEFT", "↑" to "UP", "↓" to "DOWN", "→" to "RIGHT", "OK" to "ENTER", "Retour" to "BACK")),
     Etape("source", "Ce qui est affiché", "Avec ta télécommande, affiche la box puis touche Lire. Ouvre ensuite KoalaTV sur la télé et touche Lire encore.", "Les deux lectures sont différentes ?", listOf("Lire" to "lire")),
     Etape("marche", "Éteindre et allumer", "Éteins, attends 20 secondes, puis allume.", "La télé s'est rallumée ?", listOf("Éteindre" to "eteindre", "Allumer" to "allumer")),
@@ -92,7 +92,7 @@ class EssaiModele(app: Application) : AndroidViewModel(app) {
                 } else relierBox(a, false)
             } catch (e: Exception) {
                 noter(a, "Connexion impossible : ${e.message}")
-                si(a) { Ecran.Connexion(a, e.message ?: "Connexion impossible", erreur = true) }
+                si(a) { Ecran.Connexion(a, clair(e), erreur = true) }
             }
         }
     }
@@ -116,7 +116,7 @@ class EssaiModele(app: Application) : AndroidViewModel(app) {
                 delay(1000); relierBox(a, true)
             } catch (e: Exception) {
                 appairage?.close(); appairage = null; noter(a, "Code : ${e.message}")
-                si(a) { Ecran.Connexion(a, if (e is CodeFaux) "Code incorrect, on recommence avec un nouveau code" else e.message ?: "Échec", erreur = true) }
+                si(a) { Ecran.Connexion(a, if (e is CodeFaux) "Code incorrect, on recommence avec un nouveau code" else clair(e), erreur = true) }
             }
         }
     }
@@ -124,6 +124,12 @@ class EssaiModele(app: Application) : AndroidViewModel(app) {
     private suspend fun poser(a: Appareil, t: String) = si(a) { Ecran.Connexion(a, t) }
     /** Change d'écran seulement si on est toujours sur cet appareil. */
     private suspend fun si(a: Appareil, e: () -> Ecran) = withContext(Dispatchers.Main) { if ((ecran as? Ecran.Connexion)?.a == a) ecran = e() }
+    /** Le détail technique reste dans le rapport. */
+    private fun clair(e: Throwable) = when (e) {
+        is java.net.SocketException, is java.net.SocketTimeoutException, is java.net.UnknownHostException, is java.io.EOFException, is javax.net.ssl.SSLException -> "L'appareil ne répond pas. Vérifie qu'il est allumé."
+        else -> e.message ?: "Échec"
+    }
+
     private fun lu(f: () -> String) = runCatching(f).getOrElse { "illisible (${it.message})" }.ifEmpty { "vide" }
 
     private suspend fun lgOuverte(a: Appareil): Lg = lg?.takeIf { it.ouverte } ?: Lg(a.ip, prefs.getString("lg_${a.ip}", "")!!).also { it.connecter(surDemande = {}); lg = it }
@@ -147,7 +153,7 @@ class EssaiModele(app: Application) : AndroidViewModel(app) {
                     delay(if (action == "koalatv") 2500 else 500)
                     "Envoyé : $libelle. Appli affichée : ${b.appli.ifEmpty { "inconnue" }}, " + if (b.allumee) "allumée" else "en veille"
                 }
-            } catch (x: Exception) { "Échec : ${x.message}" }
+            } catch (x: Exception) { { noter(a, "Détail : ${x.message}"); "Échec : ${clair(x)}" } }
             noter(a, "${e.titre} > $libelle : $t")
             withContext(Dispatchers.Main) { retour = t }
         }
