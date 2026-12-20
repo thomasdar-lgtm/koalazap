@@ -82,6 +82,7 @@ async def lg(ws):
 async def main():
     c=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain('/tmp/f.pem')
     b=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); b.load_cert_chain('/tmp/f.pem'); b.verify_mode=ssl.CERT_OPTIONAL
+    if os.environ.get('SANS_BOX'): open('/tmp/client.pem','w').write(open('/tmp/f.pem').read())
     # accepte n'importe quel certificat client, comme une vraie box : il est transmis via le fichier partage
     b.load_verify_locations('/tmp/client.pem')
     if not os.environ.get('SANS_BOX'):

@@ -24,7 +24,7 @@ import org.robolectric.annotation.GraphicsMode
 class EcransTest {
     @get:Rule val r = createComposeRule()
     private val chauffe = ClimVue(true, "1", 21, "20", false)
-    private fun photo(n: String, c: @Composable () -> Unit) { r.setContent { ZapTheme { Echelle { Box(Modifier.fillMaxSize()) { c() } } } }; r.waitForIdle(); r.onRoot().captureRoboImage("build/captures/$n.png") }
+    private fun photo(n: String, c: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) { r.setContent { ZapTheme { Echelle { Box(Modifier.fillMaxSize()) { c() } } } }; r.waitForIdle(); r.onRoot().captureRoboImage("build/captures/$n.png") }
 
     @Test fun salon() = photo("1-salon") { Telecommande(Vue(clim = chauffe, climTexte = "21°, chauffe"), Actions()) }
     @Test fun eteint() = photo("2-salon-eteint") { Telecommande(Vue(lien = Lien.ETEINTE, teleAllumee = false, teleTexte = "Éteinte", volume = null, clim = chauffe, climTexte = "21°, chauffe"), Actions()) }
