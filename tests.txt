@@ -1,0 +1,12 @@
+<testsuite name="com.koala.zap.EcransTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-20T18:35:39.345Z" hostname="runnervmee2he" time="22.908">
+<testcase name="applis"
+<testcase name="eteint"
+<testcase name="reglages"
+<testcase name="clim"
+<testcase name="salon"
+<testcase name="chambre"
+<testcase name="chambreNuit"
+<testcase name="molette"
+<testcase name="chaqueBoutonEnvoieLeBonOrdre"
+<testcase name="reglagesClim"
+<testcase name="ambiances"

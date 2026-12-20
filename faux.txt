@@ -1,0 +1,43 @@
+OK   identite relue a l'identique
+OK   box non appairee refusee
+OK   mauvais code refuse
+OK   appairage
+OK   box prete : Xiaomi MiTV, com.google.launcher
+OK   appli suivie
+OK   signature refusee, association sans elle, demande vue
+OK   2e connexion sans demande
+OK   source
+OK   son
+OK   suivi du son (13) et de l'appli (com.koala.tv)
+OK   applis et prises
+OK   erreur remontee
+OK   adresses
+OK   prises hdmi1=Box
+OK   reveil
+pret
+box: inconnu refuse
+box: demande de Koalazap
+box: appairee
+box: fonctions 615 atvremote
+box: pong 300
+box: touche KEYCODE_DPAD_UP SHORT
+box: lien market://launch?id=com.koala.tv
+lg: signature refusee
+lg: com.webos.applicationManager/getForegroundAppInfo
+lg: com.webos.service.apiadapter/audio/getSoundOutput
+lg: audio/getVolume
+lg: audio/getVolume
+lg: com.webos.applicationManager/getForegroundAppInfo
+lg: audio/volumeUp
+lg: system.launcher/launch
+lg: ouvre com.koala.tv
+lg: com.webos.applicationManager/listLaunchPoints
+lg: tv/getExternalInputList
+lg: audio/volumeUp
+lg: audio/volumeDown
+lg: com.webos.service.networkinput/getPointerInputSocket
+lg: pointeur 'type:button\nname:VOLUMEUP\n\n'
+lg: com.webos.service.connectionmanager/getinfo
+lg: tv/getExternalInputList
+lg: tv/getExternalInputList
+lg: pointeur 'type:button\nname:ENTER\n\n'
