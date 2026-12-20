@@ -12,19 +12,22 @@ def noeuds():
         g=lambda k:(re.search(' '+k+r'="([^"]*)"',m[0]) or ['',''])[1]; b=list(map(int,re.findall(r'\d+',g('bounds')))) or [0]*4
         r.append((g('text') or g('content-desc'),g('class'),((b[0]+b[2])//2,(b[1]+b[3])//2)))
     return r
-def touche(t,i=0,tours=12):
+def touche(t,i=0,tours=4):
     for _ in range(tours):
         l=[p for x,_,p in noeuds() if x==t]
         if len(l)>i: sh(f'input tap {l[i][0]} {l[i][1]}'); time.sleep(1.2); return True
         time.sleep(2)
-    log('  introuvable :',t,'ecran :',[x for x,*_ in noeuds() if x]); photo('introuvable'); return False
+    if tours>1: log('  introuvable :',t,'ecran :',[x for x,*_ in noeuds() if x]); photo('introuvable'); return False
 textes=lambda:[x for x,*_ in noeuds() if x]
 P='com.koala.zap'
 log(subprocess.run(['adb','install','-r','zap.apk'],capture_output=True,text=True).stdout.strip())
 G=open('rapport/faux-lg.txt','w'); open('/tmp/client.pem','w').write(open('/tmp/f.pem').read() if os.path.exists('/tmp/f.pem') else '')
 def lancer(): return subprocess.Popen([sys.executable,'essai-local/faux.py','.'],stdout=G,stderr=G,env={**os.environ,'VRAIS_PORTS':'1','SANS_BOX':'1'})
 faux=lancer(); time.sleep(4)
-sh(f'am start -n {P}/.MainActivity'); time.sleep(7); photo('depart'); log(textes())
+sh('settings put global hide_error_dialogs 1'); sh('am force-stop com.google.android.apps.nexuslauncher'); time.sleep(15)
+for _ in range(4):
+    if not touche('Wait',tours=1): break
+sh(f'am start -n {P}/.MainActivity'); time.sleep(9); photo('depart'); log(textes())
 touche('Chercher la télé'); time.sleep(45); photo('trouvee'); log(textes()); touche('Télé LG'); time.sleep(6); photo('reliee'); log(textes())
 for t in('Haut','Bas','Gauche','Droite','OK','Retour','Accueil de la télé','Muet','Lecture ou pause','Chaîne suivante','Son plus'): touche(t)
 log('apres touches :',textes()); sh('input keyevent KEYCODE_VOLUME_UP'); time.sleep(1); touche('KoalaTV'); time.sleep(2); photo('koalatv'); log(textes())
