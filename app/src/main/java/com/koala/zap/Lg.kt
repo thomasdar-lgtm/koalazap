@@ -28,7 +28,10 @@ class Lg(private val ip: String, private var cle: String, private val portS: Int
     private var ws: WebSocket? = null
     private var pointeur: WebSocket? = null
     private val attentes = ConcurrentHashMap<String, CompletableFuture<JSONObject>>()
+    private val suivis = ConcurrentHashMap<String, (JSONObject) -> Unit>()
     private val numero = AtomicInteger()
+    /** Appelé quand la télé coupe la connexion (extinction, Wi-Fi). */
+    var surCoupure: () -> Unit = {}
     @Volatile var ouverte = false; private set
 
     /**
@@ -87,11 +90,13 @@ class Lg(private val ip: String, private var cle: String, private val portS: Int
     private fun perdue(w: WebSocket) {
         if (ws !== w) return
         ouverte = false
-        attentes.values.forEach { it.completeExceptionally(IOException("Télé déconnectée")) }; attentes.clear()
+        attentes.values.forEach { it.completeExceptionally(IOException("Télé déconnectée")) }; attentes.clear(); suivis.clear()
+        surCoupure()
     }
 
     private fun recevoir(m: JSONObject) {
         val id = m.optString("id"); val p = m.optJSONObject("payload") ?: JSONObject()
+        suivis[id]?.let { f -> if (m.optString("type") == "response" && p.optBoolean("returnValue", true)) runCatching { f(p) }; return }
         when (m.optString("type")) {
             "registered" -> attentes[id]?.complete(p)
             "response" -> if (id == "register_0") { if (p.optString("pairingType") == "PROMPT") demande() }
@@ -111,6 +116,27 @@ class Lg(private val ip: String, private var cle: String, private val portS: Int
         if (!w.send(m.toString())) throw IOException("Télé déconnectée")
         try { return attendre(f, 6, "La télé n'a pas répondu") } finally { attentes.remove(id) }
     }
+
+    /** Envoie sans attendre de réponse : pour les appuis répétés. */
+    fun lancer(adresse: String, p: JSONObject? = null) {
+        val m = JSONObject().put("type", "request").put("id", "zap_${numero.incrementAndGet()}").put("uri", "ssap://$adresse"); if (p != null) m.put("payload", p)
+        if (ws?.send(m.toString()) != true) throw IOException("Télé déconnectée")
+    }
+
+    /** Reçoit l'état actuel, puis chaque changement. */
+    fun suivre(adresse: String, f: (JSONObject) -> Unit) {
+        val id = "suivi_${numero.incrementAndGet()}"; suivis[id] = f
+        ws?.send(JSONObject().put("type", "subscribe").put("id", id).put("uri", "ssap://$adresse").toString())
+    }
+
+    data class Entree(val id: String, val nom: String, val icone: String)
+    private fun liste(adresse: String, cle: String) = demander(adresse).optJSONArray(cle)?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList()
+    fun applis() = liste("com.webos.applicationManager/listLaunchPoints", "launchPoints").map { Entree(it.optString("id"), it.optString("title"), it.optString("icon")) }.filter { it.nom.isNotBlank() }.distinctBy { it.id }
+    /** Prises de la télé : identifiant à afficher et nom donné par la télé. */
+    fun entrees() = liste("tv/getExternalInputList", "devices").map { Entree(it.optString("appId"), it.optString("label").ifBlank { it.optString("id").replace("_", " ") }, it.optString("icon")) }
+    fun ouvrirAppli(id: String) = lancer("system.launcher/launch", JSONObject().put("id", id))
+    fun ecrire(t: String) = lancer("com.webos.service.ime/insertText", JSONObject().put("text", t).put("replace", 0))
+    fun image(url: String): ByteArray? = client.newCall(Request.Builder().url(url).build()).execute().use { if (it.isSuccessful) it.body?.bytes() else null }
 
     /** Touche de la vraie télécommande : UP, DOWN, LEFT, RIGHT, ENTER, BACK, HOME, VOLUMEUP… */
     fun touche(nom: String) {

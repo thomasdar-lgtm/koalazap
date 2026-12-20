@@ -17,7 +17,10 @@ fun main(a: Array<String>) {
     var vue = false; val l = Lg("127.0.0.1", "", 13001, 13000); val cle = l.connecter { vue = true }
     verifier("signature refusee, association sans elle, demande vue", cle == "CLE" && vue && l.sansSignature)
     vue = false; l.connecter { vue = true }; verifier("2e connexion sans demande", !vue)
-    verifier("source", l.affiche() == "com.webos.app.hdmi1"); verifier("son", l.sortieSon() == "external_optical" && l.volume() == "12")
+    verifier("source", l.affiche() == "com.webos.app.home"); verifier("son", l.sortieSon() == "external_optical" && l.volume() == "12")
+    var son = 0; var app = ""; l.suivre("audio/getVolume") { son = it.getJSONObject("volumeStatus").getInt("volume") }; l.suivre("com.webos.applicationManager/getForegroundAppInfo") { app = it.getString("appId") }
+    l.lancer("audio/volumeUp"); l.ouvrirAppli("com.koala.tv"); Thread.sleep(400); verifier("suivi du son ($son) et de l'appli ($app)", son == 13 && app == "com.koala.tv")
+    verifier("applis et prises", l.applis().size == 2 && l.entrees().single().nom == "Box")
     l.demander("audio/volumeUp"); verifier("erreur remontee", runCatching { l.demander("audio/volumeDown") }.exceptionOrNull()?.message == "404 no such service")
     l.touche("VOLUMEUP"); l.touche("ENTER"); verifier("adresses", l.adresses().size == 2); verifier("prises " + l.prises(), l.prises() == "hdmi1=Box")
     Thread.sleep(300); l.close(); verifier("reveil", Lg.paquetReveil("AA:BB:CC:00:11:22").size == 102)

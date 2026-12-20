@@ -54,7 +54,9 @@ async def remote(r,w):
             elif m.HasField('remote_key_inject'): log('box: touche',RemoteKeyCode.Name(m.remote_key_inject.key_code),RemoteDirection.Name(m.remote_key_inject.direction))
             elif m.HasField('remote_app_link_launch_request'): log('box: lien',m.remote_app_link_launch_request.app_link); o.remote_ime_key_inject.app_info.app_package='com.koala.tv'; ecrire(w,o)
     except (asyncio.IncompleteReadError,ssl.SSLError,OSError): pass
+SON=12; APPLI='com.webos.app.home'; SUIVIS={}
 async def lg(ws):
+    global SON,APPLI
     if ws.request.path=='/pointeur':
         async for m in ws: log('lg: pointeur',repr(m))
         return
@@ -63,11 +65,18 @@ async def lg(ws):
         if m['type']=='register':
             f=m['payload']['manifest']
             if 'signed' in f or 'signatures' in f: log('lg: signature refusee'); await ws.send(json.dumps({'type':'error','id':m['id'],'error':'403 Pairing rejected: blacklisted certificate detected','payload':{}})); await ws.close(); return
+            SUIVIS.clear()
             assert 'CONTROL_MOUSE_AND_KEYBOARD' in f['permissions'] and 'CONTROL_AUDIO' in f['permissions']
             if m['payload'].get('client-key')!='CLE': await rep({'pairingType':'PROMPT','returnValue':True}); await asyncio.sleep(.5)
             await rep({'client-key':'CLE'},'registered'); continue
         u=m['uri'][7:]; log('lg:',u)
-        R={'com.webos.service.networkinput/getPointerInputSocket':{'socketPath':f'wss://{HOTE}:{3001+D}/pointeur'},'com.webos.applicationManager/getForegroundAppInfo':{'appId':'com.webos.app.hdmi1'},'audio/getVolume':{'volumeStatus':{'volume':12}},'com.webos.service.apiadapter/audio/getSoundOutput':{'soundOutput':'external_optical'},'com.webos.service.connectionmanager/getinfo':{'wiredInfo':{'macAddress':'AA:BB:CC:00:11:22'},'wifiInfo':{'macAddress':'AA:BB:CC:00:11:23'}},'tv/getExternalInputList':{'devices':[{'appId':'com.webos.app.hdmi1','label':'Box'}]}}
+        R={'com.webos.service.networkinput/getPointerInputSocket':{'socketPath':f'wss://{HOTE}:{3001+D}/pointeur'},'com.webos.applicationManager/getForegroundAppInfo':{'appId':APPLI},'audio/getVolume':{'volumeStatus':{'volume':SON,'muteStatus':False}},'com.webos.service.tvpower/power/getPowerState':{'state':'Active'},'com.webos.applicationManager/listLaunchPoints':{'launchPoints':[{'id':'com.koala.tv','title':'KoalaTV','icon':''},{'id':'a.b','title':'Navigateur','icon':''}]},'com.webos.service.apiadapter/audio/getSoundOutput':{'soundOutput':'external_optical'},'com.webos.service.connectionmanager/getinfo':{'wiredInfo':{'macAddress':'AA:BB:CC:00:11:22'},'wifiInfo':{'macAddress':'AA:BB:CC:00:11:23'}},'tv/getExternalInputList':{'devices':[{'appId':'com.webos.app.hdmi1','label':'Box'}]}}
+        if m['type']=='subscribe': SUIVIS[u]=m['id']
+        async def pousser(k,p):
+            if k in SUIVIS: await ws.send(json.dumps({'type':'response','id':SUIVIS[k],'payload':{'returnValue':True,**p}}))
+        if u=='audio/volumeUp': SON+=1; await pousser('audio/getVolume',{'volumeStatus':{'volume':SON}})
+        if u=='system.launcher/launch': APPLI=m['payload']['id']; log('lg: ouvre',APPLI); await pousser('com.webos.applicationManager/getForegroundAppInfo',{'appId':APPLI})
+        if u=='system/turnOff': await ws.close(); return
         if u=='audio/volumeDown': await ws.send(json.dumps({'type':'error','id':m['id'],'error':'404 no such service','payload':{}}))
         else: await rep({'returnValue':True,**R.get(u,{})})
 async def main():
