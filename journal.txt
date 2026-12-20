@@ -1,0 +1,65 @@
+Performing Streamed Install
+Success
+['Salon', 'Chambre', 'Réglages', "La télé du salon n'est pas encore reliée", 'Chercher la télé', 'Télé, À relier', 'Télé', 'À relier', 'Clim, À relier', 'Clim', 'À relier', 'Ambiances', 'Ambiances']
+['Télé du salon', 'Télé LG', 'Chercher encore']
+['Salon', 'Chambre', 'Réglages', 'Éteindre la télé', 'Haut', 'Bas', 'Gauche', 'Droite', 'OK', 'OK', 'Son plus', 'Son moins', '12', 'Son', 'Chaîne suivante', 'Chaîne précédente', 'Chaîne', 'Retour', 'Accueil de la télé', 'Muet', 'Lecture ou pause', 'KoalaTV', 'KoalaTV', 'Sources', 'Sources', 'Applis', 'Applis', 'Clavier', 'Clavier', 'Télé, Accueil', 'Télé', 'Accueil', 'Clim, À relier', 'Clim', 'À relier', 'Ambiances', 'Ambiances']
+apres touches : ['Salon', 'Chambre', 'Réglages', 'Éteindre la télé', 'Haut', 'Bas', 'Gauche', 'Droite', 'OK', 'OK', 'Son plus', 'Son moins', '13', 'Son', 'Chaîne suivante', 'Chaîne précédente', 'Chaîne', 'Retour', 'Accueil de la télé', 'Muet', 'Lecture ou pause', 'KoalaTV', 'KoalaTV', 'Sources', 'Sources', 'Applis', 'Applis', 'Clavier', 'Clavier', 'Télé, Accueil', 'Télé', 'Accueil', 'Clim, À relier', 'Clim', 'À relier', 'Ambiances', 'Ambiances']
+['Salon', 'Chambre', 'Réglages', 'Éteindre la télé', 'Haut', 'Bas', 'Gauche', 'Droite', 'OK', 'OK', 'Son plus', 'Son moins', '14', 'Son', 'Chaîne suivante', 'Chaîne précédente', 'Chaîne', 'Retour', 'Accueil de la télé', 'Muet', 'Lecture ou pause', 'KoalaTV', 'KoalaTV', 'Sources', 'Sources', 'Applis', 'Applis', 'Clavier', 'Clavier', 'Télé, KoalaTV', 'Télé', 'KoalaTV', 'Clim, À relier', 'Clim', 'À relier', 'Ambiances', 'Ambiances']
+['Applis', 'K', 'KoalaTV', 'N', 'Navigateur']
+['Salon', 'Chambre', 'Réglages', 'Éteindre la télé', 'Haut', 'Bas', 'Gauche', 'Droite']
+['Salon', 'Chambre', 'Réglages', 'Éteindre la télé', 'Haut', 'Bas', 'Gauche', 'Droite']
+eteinte : ['Salon', 'Chambre', 'Réglages', 'Éteindre la télé', 'Haut', 'Bas', 'Gauche', 'Droite']
+reveil : ['Salon', 'Chambre', 'Réglages', 'Allumer la télé', 'Haut', 'Bas', 'Gauche', 'Droite']
+rallumee : ['Salon', 'Chambre', 'Réglages', 'Éteindre la télé', 'Haut', 'Bas', 'Gauche', 'Droite']
+['Salon', 'Chambre', 'Réglages', 'Relie tes clims avec ton compte ConnectLife, comme dans Koalair', 'Relier les clims', 'Télé, Accueil', 'Télé', 'Accueil', 'Clim, À relier', 'Clim', 'À relier', 'Ambiances', 'Ambiances']
+['Salon', 'Chambre', 'Réglages', 'Relie tes clims avec ton compte ConnectLife, comme dans Koalair', 'Relier les clims', 'Télé, À relier', 'Télé', 'À relier']
+journal LG :
+pret
+lg: signature refusee
+lg: com.webos.service.tvpower/power/getPowerState
+lg: com.webos.applicationManager/getForegroundAppInfo
+lg: audio/getVolume
+lg: com.webos.service.connectionmanager/getinfo
+lg: tv/getExternalInputList
+lg: com.webos.applicationManager/listLaunchPoints
+lg: com.webos.service.networkinput/getPointerInputSocket
+lg: pointeur 'type:button\nname:UP\n\n'
+lg: pointeur 'type:button\nname:DOWN\n\n'
+lg: pointeur 'type:button\nname:LEFT\n\n'
+lg: pointeur 'type:button\nname:RIGHT\n\n'
+lg: pointeur 'type:button\nname:ENTER\n\n'
+lg: pointeur 'type:button\nname:BACK\n\n'
+lg: pointeur 'type:button\nname:HOME\n\n'
+lg: pointeur 'type:button\nname:MUTE\n\n'
+lg: pointeur 'type:button\nname:PAUSE\n\n'
+lg: pointeur 'type:button\nname:CHANNELUP\n\n'
+lg: audio/volumeUp
+lg: audio/volumeUp
+lg: system.launcher/launch
+lg: ouvre com.koala.tv
+lg: system.launcher/launch
+lg: ouvre a.b
+lg: system.launcher/launch
+lg: ouvre com.webos.app.hdmi1
+lg: com.webos.service.tvpower/power/getPowerState
+lg: com.webos.applicationManager/getForegroundAppInfo
+lg: audio/getVolume
+lg: com.webos.service.connectionmanager/getinfo
+lg: tv/getExternalInputList
+lg: com.webos.applicationManager/listLaunchPoints
+lg: system/turnOff
+lg: com.webos.service.tvpower/power/getPowerState
+lg: com.webos.applicationManager/getForegroundAppInfo
+lg: audio/getVolume
+lg: com.webos.service.connectionmanager/getinfo
+lg: tv/getExternalInputList
+lg: com.webos.applicationManager/listLaunchPoints
+pret
+lg: com.webos.service.tvpower/power/getPowerState
+lg: com.webos.applicationManager/getForegroundAppInfo
+lg: audio/getVolume
+lg: com.webos.service.connectionmanager/getinfo
+lg: tv/getExternalInputList
+lg: com.webos.applicationManager/listLaunchPoints
+
+plantages : aucun

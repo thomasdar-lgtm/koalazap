@@ -1,0 +1,47 @@
+pret
+lg: signature refusee
+lg: com.webos.service.tvpower/power/getPowerState
+lg: com.webos.applicationManager/getForegroundAppInfo
+lg: audio/getVolume
+lg: com.webos.service.connectionmanager/getinfo
+lg: tv/getExternalInputList
+lg: com.webos.applicationManager/listLaunchPoints
+lg: com.webos.service.networkinput/getPointerInputSocket
+lg: pointeur 'type:button\nname:UP\n\n'
+lg: pointeur 'type:button\nname:DOWN\n\n'
+lg: pointeur 'type:button\nname:LEFT\n\n'
+lg: pointeur 'type:button\nname:RIGHT\n\n'
+lg: pointeur 'type:button\nname:ENTER\n\n'
+lg: pointeur 'type:button\nname:BACK\n\n'
+lg: pointeur 'type:button\nname:HOME\n\n'
+lg: pointeur 'type:button\nname:MUTE\n\n'
+lg: pointeur 'type:button\nname:PAUSE\n\n'
+lg: pointeur 'type:button\nname:CHANNELUP\n\n'
+lg: audio/volumeUp
+lg: audio/volumeUp
+lg: system.launcher/launch
+lg: ouvre com.koala.tv
+lg: system.launcher/launch
+lg: ouvre a.b
+lg: system.launcher/launch
+lg: ouvre com.webos.app.hdmi1
+lg: com.webos.service.tvpower/power/getPowerState
+lg: com.webos.applicationManager/getForegroundAppInfo
+lg: audio/getVolume
+lg: com.webos.service.connectionmanager/getinfo
+lg: tv/getExternalInputList
+lg: com.webos.applicationManager/listLaunchPoints
+lg: system/turnOff
+lg: com.webos.service.tvpower/power/getPowerState
+lg: com.webos.applicationManager/getForegroundAppInfo
+lg: audio/getVolume
+lg: com.webos.service.connectionmanager/getinfo
+lg: tv/getExternalInputList
+lg: com.webos.applicationManager/listLaunchPoints
+pret
+lg: com.webos.service.tvpower/power/getPowerState
+lg: com.webos.applicationManager/getForegroundAppInfo
+lg: audio/getVolume
+lg: com.webos.service.connectionmanager/getinfo
+lg: tv/getExternalInputList
+lg: com.webos.applicationManager/listLaunchPoints
