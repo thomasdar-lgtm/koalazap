@@ -1,5 +1,6 @@
 package com.koala.zap
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -63,8 +65,13 @@ private fun Carte(contenu: @Composable ColumnScope.() -> Unit) =
 
 @Composable
 fun Accueil(appareils: List<Appareil>?, recherche: Boolean, alerte: String, teste: (Appareil) -> Boolean, surChercher: () -> Unit, surTester: (Appareil) -> Unit, surRapport: () -> Unit) = Page {
-    Text(buildAnnotatedString { append("Koala"); withStyle(SpanStyle(color = Jaune)) { append("zap") } }, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = (-.6).sp)
-    Text("Essai ${BuildConfig.VERSION_NAME}", color = Sourd, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Image(painterResource(R.drawable.logo), null, Modifier.size(56.dp).clip(RoundedCornerShape(17.dp)).border(1.dp, Trait, RoundedCornerShape(17.dp)))
+        Column(Modifier.padding(start = 12.dp)) {
+            Text(buildAnnotatedString { append("Koala"); withStyle(SpanStyle(color = Jaune)) { append("zap") } }, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = (-.6).sp)
+            Text("Essai ${BuildConfig.VERSION_NAME}", color = Sourd, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        }
+    }
     Spacer(Modifier.height(18.dp))
     if (appareils.isNullOrEmpty()) {
         Text("Allume les télés et la box, avec le téléphone sur le même Wi-Fi.", color = Doux, fontSize = 16.sp, lineHeight = 22.sp)
