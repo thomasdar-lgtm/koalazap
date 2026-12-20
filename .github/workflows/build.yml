@@ -3,7 +3,7 @@ name: Build APK
 on:
   push:
     branches: [main]
-    paths-ignore: ['README.md', 'CLAUDE.md']
+    paths-ignore: ['README.md', 'CLAUDE.md', 'essai-local/telephone.py', '.github/workflows/essai.yml']
   workflow_dispatch:
 
 permissions:

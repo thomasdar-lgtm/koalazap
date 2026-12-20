@@ -1,5 +1,5 @@
 """Fausse box Android TV (vrais messages protobuf) et fausse LG webOS, pour verifier Koalazap sans materiel."""
-import asyncio, ssl, sys, json, hashlib, datetime, struct
+import os, asyncio, ssl, sys, json, hashlib, datetime, struct
 sys.path.insert(0, sys.argv[1])
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
@@ -23,6 +23,7 @@ def ecrire(w,m):
     while l>127: o+=bytes([l&127|128]); l>>=7
     w.write(o+bytes([l])+b)
 def nums(c): p=c.public_key().public_numbers(); f=lambda v:v.to_bytes((v.bit_length()+7)//8,'big'); return f(p.n)+f(p.e)
+D=0 if os.environ.get('VRAIS_PORTS') else 10000; HOTE='10.0.2.2' if D==0 else '127.0.0.1'
 connus=set()
 def client(w): return x509.load_der_x509_certificate(w.get_extra_info('ssl_object').getpeercert(True))
 async def pair(r,w):
@@ -30,7 +31,7 @@ async def pair(r,w):
     open('/tmp/code','w').write((h[:1]+z).hex().upper())
     while True:
         try: m=OuterMessage.FromString(await lire(r))
-        except asyncio.IncompleteReadError: return
+        except (asyncio.IncompleteReadError,ssl.SSLError,OSError): return
         assert m.protocol_version==2 and m.status==200
         o=OuterMessage(protocol_version=2,status=200)
         if m.HasField('pairing_request'): assert m.pairing_request.service_name=='atvremote'; log('box: demande de',m.pairing_request.client_name); o.pairing_request_ack.server_name='x'
@@ -52,7 +53,7 @@ async def remote(r,w):
             elif m.HasField('remote_ping_response'): log('box: pong',m.remote_ping_response.val1)
             elif m.HasField('remote_key_inject'): log('box: touche',RemoteKeyCode.Name(m.remote_key_inject.key_code),RemoteDirection.Name(m.remote_key_inject.direction))
             elif m.HasField('remote_app_link_launch_request'): log('box: lien',m.remote_app_link_launch_request.app_link); o.remote_ime_key_inject.app_info.app_package='com.koala.tv'; ecrire(w,o)
-    except asyncio.IncompleteReadError: pass
+    except (asyncio.IncompleteReadError,ssl.SSLError,OSError): pass
 async def lg(ws):
     if ws.request.path=='/pointeur':
         async for m in ws: log('lg: pointeur',repr(m))
@@ -64,7 +65,7 @@ async def lg(ws):
             if m['payload'].get('client-key')!='CLE': await rep({'pairingType':'PROMPT','returnValue':True}); await asyncio.sleep(.5)
             await rep({'client-key':'CLE'},'registered'); continue
         u=m['uri'][7:]; log('lg:',u)
-        R={'com.webos.service.networkinput/getPointerInputSocket':{'socketPath':'wss://127.0.0.1:13001/pointeur'},'com.webos.applicationManager/getForegroundAppInfo':{'appId':'com.webos.app.hdmi1'},'audio/getVolume':{'volumeStatus':{'volume':12}},'com.webos.service.apiadapter/audio/getSoundOutput':{'soundOutput':'external_optical'},'com.webos.service.connectionmanager/getinfo':{'wiredInfo':{'macAddress':'AA:BB:CC:00:11:22'},'wifiInfo':{'macAddress':'AA:BB:CC:00:11:23'}},'tv/getExternalInputList':{'devices':[{'appId':'com.webos.app.hdmi1','label':'Box'}]}}
+        R={'com.webos.service.networkinput/getPointerInputSocket':{'socketPath':f'wss://{HOTE}:{3001+D}/pointeur'},'com.webos.applicationManager/getForegroundAppInfo':{'appId':'com.webos.app.hdmi1'},'audio/getVolume':{'volumeStatus':{'volume':12}},'com.webos.service.apiadapter/audio/getSoundOutput':{'soundOutput':'external_optical'},'com.webos.service.connectionmanager/getinfo':{'wiredInfo':{'macAddress':'AA:BB:CC:00:11:22'},'wifiInfo':{'macAddress':'AA:BB:CC:00:11:23'}},'tv/getExternalInputList':{'devices':[{'appId':'com.webos.app.hdmi1','label':'Box'}]}}
         if u=='audio/volumeDown': await ws.send(json.dumps({'type':'error','id':m['id'],'error':'404 no such service','payload':{}}))
         else: await rep({'returnValue':True,**R.get(u,{})})
 async def main():
@@ -72,6 +73,6 @@ async def main():
     b=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); b.load_cert_chain('/tmp/f.pem'); b.verify_mode=ssl.CERT_OPTIONAL
     # accepte n'importe quel certificat client, comme une vraie box : il est transmis via le fichier partage
     b.load_verify_locations('/tmp/client.pem')
-    async with await asyncio.start_server(pair,'127.0.0.1',16467,ssl=b), await asyncio.start_server(remote,'127.0.0.1',16466,ssl=b), websockets.serve(lg,'127.0.0.1',13001,ssl=c):
-        log('pret'); await asyncio.sleep(120)
+    async with await asyncio.start_server(pair,'127.0.0.1',6467+D,ssl=b), await asyncio.start_server(remote,'127.0.0.1',6466+D,ssl=b), websockets.serve(lg,'127.0.0.1',3001+D,ssl=c):
+        log('pret'); await asyncio.sleep(600)
 asyncio.run(main())
