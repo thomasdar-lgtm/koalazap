@@ -84,7 +84,7 @@ class EssaiModele(app: Application) : AndroidViewModel(app) {
             try {
                 if (a.genre == Genre.LG) {
                     val l = Lg(a.ip, prefs.getString("lg_${a.ip}", "")!!); lg = l
-                    val k = l.connecter { poser(a, "Accepte la demande qui s'affiche sur la télé") }
+                    val k = l.connecter(surDemande = { viewModelScope.launch { poser(a, "Accepte la demande qui s'affiche sur la télé") } })
                     prefs.edit().putString("lg_${a.ip}", k).apply()
                     runCatching { l.adresses() }.onSuccess { if (it.isNotEmpty()) prefs.edit().putString("mac_${a.ip}", it.joinToString(",")).apply(); noter(a, "Adresses pour le réveil : ${it.size}") }.onFailure { noter(a, "Adresses pour le réveil : ${it.message}") }
                     noter(a, "Connectée. Modèle " + lu { l.modele() }); noter(a, "Sortie son : " + lu { l.sortieSon() } + ", volume " + lu { l.volume() }); noter(a, "Prises : " + lu { l.prises() })
@@ -122,7 +122,6 @@ class EssaiModele(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun poser(a: Appareil, t: String) = si(a) { Ecran.Connexion(a, t) }
-    private fun Lg.connecter(f: suspend () -> Unit) = connecter(surDemande = { viewModelScope.launch { f() } })
     /** Change d'écran seulement si on est toujours sur cet appareil. */
     private suspend fun si(a: Appareil, e: () -> Ecran) = withContext(Dispatchers.Main) { if ((ecran as? Ecran.Connexion)?.a == a) ecran = e() }
     private fun lu(f: () -> String) = runCatching(f).getOrElse { "illisible (${it.message})" }.ifEmpty { "vide" }

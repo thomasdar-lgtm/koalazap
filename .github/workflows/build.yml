@@ -28,10 +28,12 @@ jobs:
       - name: Fausse tele et fausse box
         working-directory: essai-local
         run: |
+          set -o pipefail
           pip install -q androidtvremote2 websockets cryptography
           gradle -q --no-daemon installDist 2>&1 | tee ../faux.txt
           X=build/install/essai/bin/essai; $X id
-          python3 faux.py . > faux.log 2>&1 & sleep 4
+          python3 faux.py . > faux.log 2>&1 &
+          sleep 4; set +e
           timeout 90 $X tout 2>&1 | tee -a ../faux.txt; S=${PIPESTATUS[0]}; cat faux.log | tee -a ../faux.txt; exit $S
 
       - name: Build
