@@ -5,6 +5,7 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.Closeable
 import java.io.IOException
@@ -21,7 +22,9 @@ import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.SSLContext
 
 /** Télé LG webOS, pilotée par le Wi-Fi de la maison. Appels bloquants : à lancer hors de l'écran principal. */
-class Lg(private val ip: String, private var cle: String, private val portS: Int = 3001, private val port: Int = 3000) : Closeable {
+class Lg(private val ip: String, private var cle: String, private val portS: Int = 3001, private val port: Int = 3000, sansSignature: Boolean = false) : Closeable {
+    /** Vrai si la télé refuse l'ancienne signature ; à retenir pour les connexions suivantes. */
+    var sansSignature = sansSignature; private set
     private var ws: WebSocket? = null
     private var pointeur: WebSocket? = null
     private val attentes = ConcurrentHashMap<String, CompletableFuture<JSONObject>>()
@@ -31,17 +34,37 @@ class Lg(private val ip: String, private var cle: String, private val portS: Int
     /**
      * Connexion ; [surDemande] est appelé quand la télé affiche sa demande d'autorisation.
      * Renvoie la clé à garder pour ne plus avoir à confirmer.
+     *
+     * Depuis 2026, LG refuse l'ancienne signature commune aux applis non officielles : on se présente
+     * alors sans elle. Il manque seulement le droit de changer les réglages d'image.
      */
     fun connecter(surDemande: () -> Unit = {}): String {
+        if (!sansSignature) try { return associer(surDemande) } catch (e: IOException) {
+            if (e.message?.contains("blacklisted certificate", true) != true) throw e
+            sansSignature = true
+        }
+        return associer(surDemande)
+    }
+
+    private fun manifeste(): JSONObject {
+        val p = JSONObject(LG_MANIFESTE)
+        if (sansSignature) p.getJSONObject("manifest").let { m ->
+            val tous = LinkedHashSet<String>()
+            for (l in listOf(m.getJSONArray("permissions"), m.getJSONObject("signed").getJSONArray("permissions"))) for (i in 0 until l.length()) tous.add(l.getString(i))
+            m.remove("signed"); m.remove("signatures"); m.put("permissions", JSONArray(tous.toList()))
+        }
+        if (cle.isNotEmpty()) p.put("client-key", cle)
+        return p
+    }
+
+    private fun associer(surDemande: () -> Unit): String {
         close()
         val jointe = runCatching { ouvrir("wss://$ip:$portS") }.recoverCatching { ouvrir("ws://$ip:$port") }
             .getOrElse { throw IOException("La télé ne répond pas", it) }
         val fini = CompletableFuture<JSONObject>()
         attentes["register_0"] = fini; demande = surDemande
-        val p = JSONObject(LG_MANIFESTE); if (cle.isNotEmpty()) p.put("client-key", cle)
-        jointe.send(JSONObject().put("type", "register").put("id", "register_0").put("payload", p).toString())
-        cle = attendre(fini, 60, "La demande n'a pas été acceptée sur la télé").optString("client-key", cle)
-        attentes.remove("register_0")
+        jointe.send(JSONObject().put("type", "register").put("id", "register_0").put("payload", manifeste()).toString())
+        try { cle = attendre(fini, 60, "La demande n'a pas été acceptée sur la télé").optString("client-key", cle) } finally { attentes.remove("register_0") }
         ouverte = true
         return cle
     }

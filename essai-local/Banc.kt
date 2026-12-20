@@ -15,7 +15,7 @@ fun main(a: Array<String>) {
     verifier("box prete : ${b.modele}, ${b.appli}", b.ouverte && b.modele == "Xiaomi MiTV" && b.appli == "com.google.launcher" && b.allumee)
     b.touche(Touche.HAUT); b.ouvrirAppli("com.koala.tv"); Thread.sleep(400); verifier("appli suivie", b.appli == "com.koala.tv"); b.close()
     var vue = false; val l = Lg("127.0.0.1", "", 13001, 13000); val cle = l.connecter { vue = true }
-    verifier("association LG, demande vue", cle == "CLE" && vue)
+    verifier("signature refusee, association sans elle, demande vue", cle == "CLE" && vue && l.sansSignature)
     vue = false; l.connecter { vue = true }; verifier("2e connexion sans demande", !vue)
     verifier("source", l.affiche() == "com.webos.app.hdmi1"); verifier("son", l.sortieSon() == "external_optical" && l.volume() == "12")
     l.demander("audio/volumeUp"); verifier("erreur remontee", runCatching { l.demander("audio/volumeDown") }.exceptionOrNull()?.message == "404 no such service")

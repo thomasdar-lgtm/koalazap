@@ -2,6 +2,7 @@ package com.koala.zap
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
@@ -15,6 +16,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.net.ConnectException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.Inet4Address
@@ -30,18 +32,25 @@ data class Appareil(val ip: String, val genre: Genre, val nom: String, val marqu
 
 /** Trouve les télés et les box du Wi-Fi : annonces du réseau, puis essai des portes connues. */
 object Recherche {
-    private val PORTES = listOf(3000, 3001, 6466, 8001, 8002, 1925, 1926, 55000, 8009)
+    private val PORTES = listOf(3001, 6466, 8009, 8001, 3000, 8002, 1925, 1926, 55000, 7676, 8443)
 
     private class Fiche { var nom = ""; var marque = ""; var modele = ""; val ports = HashSet<Int>(); var box = false; var lg = false }
+
+    /** Ce que la dernière recherche a vu, y compris ce qui n'est pas affiché ; pour le rapport. */
+    @Volatile var bilan = "Aucune"; private set
+
+    /** Réseau Wi-Fi : on y attache chaque connexion, sinon la 4G ou un VPN peut les détourner. */
+    private var wifi: Network? = null
 
     private fun adresseLocale(c: Context): String? {
         val cm = c.getSystemService(ConnectivityManager::class.java)
         val wifi = cm.allNetworks.firstOrNull { cm.getNetworkCapabilities(it)?.let { k -> k.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && !k.hasTransport(NetworkCapabilities.TRANSPORT_VPN) } == true } ?: return null
+        this.wifi = wifi
         return cm.getLinkProperties(wifi)?.linkAddresses?.map { it.address }?.firstOrNull { it is Inet4Address }?.hostAddress
     }
 
     /** Renvoie null si le téléphone n'est pas en Wi-Fi. */
-    suspend fun chercher(c: Context): List<Appareil>? = withContext(Dispatchers.IO) {
+    suspend fun chercher(c: Context): List<Appareil>? = withContext(Dispatchers.IO.limitedParallelism(260)) {
         val moi = adresseLocale(c) ?: return@withContext null
         val f = ConcurrentHashMap<String, Fiche>()
         fun fiche(ip: String) = f.getOrPut(ip) { Fiche() }
@@ -52,6 +61,7 @@ object Recherche {
             }
             f.entries.filter { it.value.ports.contains(8001) && it.value.modele.isEmpty() }.forEach { (ip, d) -> samsung(ip, d) }
         } finally { runCatching { verrou.release() } }
+        bilan = "Téléphone en ${moi.substringBeforeLast('.')}.x, ${f.size} appareils vus\n" + f.entries.sortedBy { it.key.substringAfterLast('.').toIntOrNull() }.joinToString("\n") { (ip, d) -> "- $ip ${d.nom} ${d.marque} ${d.modele} portes ${d.ports.sorted().joinToString(" ")}${if (d.box) " annonce box" else ""}${if (d.lg) " annonce LG" else ""}" }
         f.map { (ip, d) -> decider(ip, d) }.filterNotNull().sortedBy { it.genre }
     }
 
@@ -67,9 +77,10 @@ object Recherche {
     }
 
     private fun annonces(moi: String, fiche: (String) -> Fiche) = DatagramSocket(InetSocketAddress(moi, 0)).use { s ->
+        runCatching { wifi?.bindSocket(s) }
         s.soTimeout = 500
         val cible = InetAddress.getByName("239.255.255.250")
-        val lus = HashSet<String>(); val fin = System.currentTimeMillis() + 6000; var tour = 0
+        val lus = HashSet<String>(); val fin = System.currentTimeMillis() + 9000; var tour = 0
         while (System.currentTimeMillis() < fin) {
             if (tour++ % 4 == 0) for (st in listOf("ssdp:all", "upnp:rootdevice", "urn:lge-com:service:webos-second-screen:1", "urn:dial-multiscreen-org:service:dial:1")) {
                 val m = "M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: $st\r\n\r\n".toByteArray()
@@ -87,7 +98,7 @@ object Recherche {
         }
     }
 
-    private fun lire(url: String) = URL(url).openConnection().run { connectTimeout = 1500; readTimeout = 1500; getInputStream().use { String(it.readNBytes(60_000)) } }
+    private fun lire(url: String) = (wifi?.openConnection(URL(url)) ?: URL(url).openConnection()).run { connectTimeout = 1500; readTimeout = 1500; getInputStream().use { String(it.readNBytes(60_000)) } }
 
     private fun decrire(lieu: String, d: Fiche) {
         val x = lire(lieu)
@@ -103,12 +114,28 @@ object Recherche {
         d.marque = "Samsung"; d.modele = o.optString("modelName") + " " + o.optString("model"); if (d.nom.isEmpty()) d.nom = o.optString("name")
     }
 
-    private suspend fun portes(moi: String, fiche: (String) -> Fiche) = coroutineScope {
-        val base = moi.substringBeforeLast('.'); val file = Semaphore(60)
-        (1..254).map { "$base.$it" }.filter { it != moi }.flatMap { ip -> PORTES.map { ip to it } }.map { (ip, p) ->
-            async { file.withPermit { if (runCatching { Socket().use { s -> s.connect(InetSocketAddress(ip, p), 350) } }.isSuccess) fiche(ip).let { synchronized(it.ports) { it.ports.add(p) } } } }
-        }.awaitAll()
+    /**
+     * Frappe à toutes les adresses. Un appareil en veille met parfois plus d'une seconde à répondre
+     * la première fois : délai large, et un second passage sur les portes importantes.
+     */
+    private suspend fun portes(moi: String, fiche: (String) -> Fiche) {
+        val base = moi.substringBeforeLast('.'); val tous = (1..254).map { "$base.$it" }.filter { it != moi }
+        val vivants = ConcurrentHashMap.newKeySet<String>(); val file = Semaphore(250)
+        suspend fun passe(ips: Collection<String>, ports: List<Int>, delai: Int) = coroutineScope {
+            ips.flatMap { ip -> ports.map { ip to it } }.map { (ip, p) ->
+                async { file.withPermit { frapper(ip, p, delai)?.let { ouvert -> vivants.add(ip); if (ouvert) fiche(ip).let { synchronized(it.ports) { it.ports.add(p) } } } } }
+            }.awaitAll()
+        }
+        passe(tous, PORTES.take(4), 1500)
+        passe(tous - vivants, PORTES.take(2), 2500)
+        passe(vivants.toList(), PORTES, 1500)
+        vivants.forEach { fiche(it) }
     }
+
+    /** true : porte ouverte ; false : l'appareil existe mais refuse ; null : personne. */
+    private fun frapper(ip: String, p: Int, delai: Int): Boolean? = try {
+        Socket().use { s -> wifi?.bindSocket(s); s.connect(InetSocketAddress(ip, p), delai) }; true
+    } catch (e: ConnectException) { if (e.message?.contains("ECONNREFUSED") == true) false else null } catch (e: Exception) { null }
 
     @Suppress("DEPRECATION")
     private suspend fun services(c: Context, fiche: (String) -> Fiche) {
@@ -125,7 +152,7 @@ object Recherche {
             }
             runCatching { nsd.discoverServices(t, NsdManager.PROTOCOL_DNS_SD, e); ecoutes.add(e) }
         }
-        delay(5000)
+        delay(9000)
         ecoutes.forEach { runCatching { nsd.stopServiceDiscovery(it) } }
         // Android ne résout qu'un service à la fois
         for (s in vus.values) {

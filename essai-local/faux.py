@@ -61,7 +61,9 @@ async def lg(ws):
     async for m in ws:
         m=json.loads(m); rep=lambda p,t='response':ws.send(json.dumps({'type':t,'id':m['id'],'payload':p}))
         if m['type']=='register':
-            assert m['payload']['manifest']['signed']['appId']=='com.lge.test'
+            f=m['payload']['manifest']
+            if 'signed' in f or 'signatures' in f: log('lg: signature refusee'); await ws.send(json.dumps({'type':'error','id':m['id'],'error':'403 Pairing rejected: blacklisted certificate detected','payload':{}})); await ws.close(); return
+            assert 'CONTROL_MOUSE_AND_KEYBOARD' in f['permissions'] and 'CONTROL_AUDIO' in f['permissions']
             if m['payload'].get('client-key')!='CLE': await rep({'pairingType':'PROMPT','returnValue':True}); await asyncio.sleep(.5)
             await rep({'client-key':'CLE'},'registered'); continue
         u=m['uri'][7:]; log('lg:',u)

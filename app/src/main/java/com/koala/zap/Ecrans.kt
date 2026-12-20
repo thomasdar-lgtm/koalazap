@@ -92,11 +92,12 @@ fun Accueil(appareils: List<Appareil>?, recherche: Boolean, alerte: String, test
             Spacer(Modifier.height(10.dp))
         }
     }
+    if (!recherche && !appareils.isNullOrEmpty() && appareils.none { it.genre == Genre.BOX }) Text("Box pas trouvée ? Affiche-la sur la télé, puis cherche encore.", Modifier.padding(vertical = 8.dp), color = Doux, fontSize = 15.sp, lineHeight = 20.sp)
     if (alerte.isNotEmpty()) Text(alerte, Modifier.padding(vertical = 8.dp), color = Rouge, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
     if (recherche) {
         Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(Modifier.size(24.dp), color = Jaune, strokeWidth = 3.dp)
-            Text("Recherche, environ 20 secondes", Modifier.padding(start = 12.dp), color = Doux, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text("Recherche, environ 30 secondes", Modifier.padding(start = 12.dp), color = Doux, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
     } else Bouton(if (appareils == null) "Chercher mes appareils" else "Chercher encore", Modifier.fillMaxWidth(), fond = if (appareils.isNullOrEmpty()) Jaune else Bleu, encre = if (appareils.isNullOrEmpty()) Nuit else Color.White, taille = 16.sp, hauteur = 56.dp, action = surChercher)
     if (!appareils.isNullOrEmpty()) { Spacer(Modifier.height(10.dp)); Bouton("Envoyer le rapport", Modifier.fillMaxWidth(), taille = 16.sp, hauteur = 56.dp, fond = if (appareils.any(teste)) Jaune else Bleu, encre = if (appareils.any(teste)) Nuit else Color.White, action = surRapport) }

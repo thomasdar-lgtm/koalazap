@@ -83,9 +83,9 @@ class EssaiModele(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 if (a.genre == Genre.LG) {
-                    val l = Lg(a.ip, prefs.getString("lg_${a.ip}", "")!!); lg = l
+                    val l = tele(a); lg = l
                     val k = l.connecter(surDemande = { viewModelScope.launch { poser(a, "Accepte la demande qui s'affiche sur la télé") } })
-                    prefs.edit().putString("lg_${a.ip}", k).apply()
+                    prefs.edit().putString("lg_${a.ip}", k).putBoolean("sans_${a.ip}", l.sansSignature).apply(); noter(a, if (l.sansSignature) "Association sans signature" else "Association classique")
                     runCatching { l.adresses() }.onSuccess { if (it.isNotEmpty()) prefs.edit().putString("mac_${a.ip}", it.joinToString(",")).apply(); noter(a, "Adresses pour le réveil : ${it.size}") }.onFailure { noter(a, "Adresses pour le réveil : ${it.message}") }
                     noter(a, "Connectée. Modèle " + lu { l.modele() }); noter(a, "Sortie son : " + lu { l.sortieSon() } + ", volume " + lu { l.volume() }); noter(a, "Prises : " + lu { l.prises() })
                     si(a) { Ecran.Test(a, 0) }
@@ -132,7 +132,9 @@ class EssaiModele(app: Application) : AndroidViewModel(app) {
 
     private fun lu(f: () -> String) = runCatching(f).getOrElse { "illisible (${it.message})" }.ifEmpty { "vide" }
 
-    private suspend fun lgOuverte(a: Appareil): Lg = lg?.takeIf { it.ouverte } ?: Lg(a.ip, prefs.getString("lg_${a.ip}", "")!!).also { it.connecter(surDemande = {}); lg = it }
+    private fun tele(a: Appareil) = Lg(a.ip, prefs.getString("lg_${a.ip}", "")!!, sansSignature = prefs.getBoolean("sans_${a.ip}", false))
+
+    private suspend fun lgOuverte(a: Appareil): Lg = lg?.takeIf { it.ouverte } ?: tele(a).also { it.connecter(surDemande = {}); lg = it }
 
     fun agir(a: Appareil, e: Etape, action: String, libelle: String) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -180,6 +182,7 @@ class EssaiModele(app: Application) : AndroidViewModel(app) {
             if (teste(a)) resultats(a).forEach { (t, v) -> appendLine("- $t : ${v ?: "non testé"}") }
             synchronized(notes) { notes[cle(a)]?.takeLast(60)?.forEach { appendLine("  $it") } }
         }
+        appendLine(); appendLine("## Recherche"); appendLine(Recherche.bilan)
     }
 
     override fun onCleared() { val l = lg; val b = box; Thread { l?.close(); b?.close() }.start() }
