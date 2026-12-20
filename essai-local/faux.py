@@ -75,6 +75,8 @@ async def main():
     b=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); b.load_cert_chain('/tmp/f.pem'); b.verify_mode=ssl.CERT_OPTIONAL
     # accepte n'importe quel certificat client, comme une vraie box : il est transmis via le fichier partage
     b.load_verify_locations('/tmp/client.pem')
-    async with await asyncio.start_server(pair,'127.0.0.1',6467+D,ssl=b), await asyncio.start_server(remote,'127.0.0.1',6466+D,ssl=b), websockets.serve(lg,'127.0.0.1',3001+D,ssl=c):
+    if not os.environ.get('SANS_BOX'):
+        await asyncio.start_server(pair,'127.0.0.1',6467+D,ssl=b); await asyncio.start_server(remote,'127.0.0.1',6466+D,ssl=b)
+    async with websockets.serve(lg,'127.0.0.1',3001+D,ssl=c):
         log('pret'); await asyncio.sleep(600)
 asyncio.run(main())

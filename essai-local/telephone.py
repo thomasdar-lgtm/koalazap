@@ -23,7 +23,7 @@ P='com.koala.zap'
 log(subprocess.run(['adb','install','-r','zap.apk'],capture_output=True,text=True).stdout.strip()); subprocess.run(['adb','root']); time.sleep(4)
 # 1er contact : la box ferme au nez, mais l'identite est creee ; on la donne a la fausse box
 muet=subprocess.Popen([sys.executable,'-c',"import socket,time\ns=socket.create_server(('127.0.0.1',6466))\nwhile 1: s.accept()[0].close()"])
-sh(f'am start -n {P}/.MainActivity'); time.sleep(6); photo('depart'); touche('Chercher mes appareils'); time.sleep(22); photo('trouves'); log('trouves :',textes())
+sh(f'am start -n {P}/.MainActivity'); time.sleep(6); photo('depart'); touche('Chercher mes appareils'); time.sleep(45); photo('trouves'); log('trouves :',textes())
 touche('Tester'); time.sleep(8); photo('box-absente'); log('box muette :',textes()); muet.kill(); touche('Revenir')
 subprocess.run(['adb','pull',f'/data/data/{P}/files/identite.p12','i.p12'],capture_output=True)
 r=subprocess.run('openssl pkcs12 -in i.p12 -nokeys -passin pass:zap -legacy -out /tmp/client.pem || openssl pkcs12 -in i.p12 -nokeys -passin pass:zap -out /tmp/client.pem',shell=True,capture_output=True,text=True); log('identite :',os.path.getsize('/tmp/client.pem') if os.path.exists('/tmp/client.pem') else r.stderr)
@@ -36,5 +36,11 @@ if ch: sh(f'input tap {ch[0][0]} {ch[0][1]}'); sh(f'input text {c}'); touche('Va
 photo('box-fleches'); log(textes())
 for t in('↑','OK'): touche(t)
 log(textes()[-12:]); touche('Oui'); touche('Ouvrir KoalaTV',1 if textes().count('Ouvrir KoalaTV')>1 else 0); time.sleep(3); log([t for t in textes() if 'Envoy' in t or 'chec' in t]); touche('Oui'); touche('Oui'); photo('box-fin'); log(textes())
-log('LG'); subprocess.run(['sleep','1']); touche('Tester un autre appareil'); photo('accueil-2'); log(textes())
+touche('Tester un autre appareil'); photo('accueil-2'); faux.kill(); time.sleep(1)
+log('LG'); G=open('rapport/faux-lg.txt','w'); faux=subprocess.Popen([sys.executable,'essai-local/faux.py','.'],stdout=G,stderr=G,env={**os.environ,'VRAIS_PORTS':'1','SANS_BOX':'1'}); time.sleep(4)
+touche('Chercher encore'); time.sleep(45); photo('lg-trouvee'); log(textes())
+for t in('Tester','Refaire'):
+    if t in textes(): touche(t); break
+time.sleep(5); photo('lg-son'); log(textes()); touche('Son +'); time.sleep(1); log([t for t in textes() if 'olume' in t]); touche('Non'); touche('Son +'); time.sleep(1); touche('Oui'); touche('OK'); touche('Oui'); touche('Lire'); time.sleep(1); photo('lg-source'); log(textes()); touche('Oui'); touche('Allumer'); time.sleep(2); log(textes()); touche('Oui'); photo('lg-fin'); log(textes())
+log('journal LG :'); log(open('rapport/faux-lg.txt').read()[-2500:])
 log('journal faux :'); F.flush(); log(open('rapport/faux.txt').read()[-1500:]); log('plantages :',sh('logcat -d -b crash')[-3000:].strip() or 'aucun'); faux.kill()
