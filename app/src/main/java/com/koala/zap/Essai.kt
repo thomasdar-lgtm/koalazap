@@ -153,7 +153,7 @@ class EssaiModele(app: Application) : AndroidViewModel(app) {
                     delay(if (action == "koalatv") 2500 else 500)
                     "Envoyé : $libelle. Appli affichée : ${b.appli.ifEmpty { "inconnue" }}, " + if (b.allumee) "allumée" else "en veille"
                 }
-            } catch (x: Exception) { { noter(a, "Détail : ${x.message}"); "Échec : ${clair(x)}" } }
+            } catch (x: Exception) { noter(a, "Détail : ${x.message}"); "Échec : ${clair(x)}" }
             noter(a, "${e.titre} > $libelle : $t")
             withContext(Dispatchers.Main) { retour = t }
         }
