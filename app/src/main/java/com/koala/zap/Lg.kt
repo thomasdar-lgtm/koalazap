@@ -166,6 +166,22 @@ class Lg(private val ip: String, private var cle: String, private val portS: Int
         noter("touches : ouvert"); pointeur = w; w.send(m)
     }
 
+    /** Essais : socket des touches rouvert à chaque appui, ou en non chiffré (port 3000). */
+    fun toucheEssai(nom: String, claire: Boolean) {
+        var adresse = demander("com.webos.service.networkinput/getPointerInputSocket").getString("socketPath")
+        if (claire) adresse = adresse.replace("wss://", "ws://").replace(":$portS/", ":$port/")
+        noter("essai : ouverture de " + adresse.substringBefore("/resources"))
+        val pret = CompletableFuture<WebSocket>()
+        client.newWebSocket(Request.Builder().url(adresse).build(), object : WebSocketListener() {
+            override fun onOpen(w: WebSocket, r: Response) { pret.complete(w) }
+            override fun onMessage(w: WebSocket, t: String) { noter("essai : la télé répond " + t.take(80)) }
+            override fun onFailure(w: WebSocket, t: Throwable, r: Response?) { noter("essai : coupé, ${t.javaClass.simpleName} ${t.message}"); pret.completeExceptionally(t) }
+            override fun onClosing(w: WebSocket, c: Int, r: String) { noter("essai : fermé par la télé ($c $r)"); w.close(1000, null) }
+        })
+        val w = try { pret.get(6, TimeUnit.SECONDS) } catch (e: Exception) { throw IOException("Touches refusées par la télé", e) }
+        noter("essai : ouvert, envoi $nom"); w.send("type:button\nname:$nom\n\n"); Thread.sleep(800); w.close(1000, null)
+    }
+
     /** Appli ou prise affichée, par exemple com.webos.app.hdmi1. */
     fun affiche(): String = demander("com.webos.applicationManager/getForegroundAppInfo").optString("appId")
     fun sortieSon(): String = demander("com.webos.service.apiadapter/audio/getSoundOutput").optString("soundOutput")

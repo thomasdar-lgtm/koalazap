@@ -179,11 +179,22 @@ fun PanneauClim(mode: String, vitesse: String, changer: (String, String) -> Unit
 }
 
 @Composable
-fun PanneauReglages(version: String, pieces: List<Triple<String, String, Boolean>>, climRelie: Boolean, relier: (Int) -> Unit, compte: () -> Unit, rapport: () -> Unit) {
+fun PanneauEssai(essai: (Int) -> Unit) {
+    Titre("Essai des touches")
+    Note("Mets la télé sur son écran d'accueil, puis touche chaque ligne et regarde si la télé réagit")
+    listOf("1. Flèche bas" to "Méthode actuelle", "2. Flèche bas" to "Connexion neuve", "3. Flèche bas" to "Connexion non chiffrée",
+        "4. Pause" to "Commandes de lecture, pendant une vidéo", "5. Lecture" to "Commandes de lecture, pendant une vidéo",
+        "6. Son +" to "Touche de télécommande, méthode actuelle", "7. Son +" to "Touche de télécommande, non chiffrée",
+    ).forEachIndexed { i, (n, d) -> Ligne(n, d) { essai(i + 1) } }
+}
+
+@Composable
+fun PanneauReglages(version: String, pieces: List<Triple<String, String, Boolean>>, climRelie: Boolean, relier: (Int) -> Unit, compte: () -> Unit, rapport: () -> Unit, essai: () -> Unit = {}) {
     Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { Titre("Réglages") }; Text("Koalazap $version", color = Gris, fontSize = 13.sp) }
     pieces.forEachIndexed { i, (nom, modele, reliee) ->
         Ligne("Télé ${if (nom == "Salon") "du salon" else "de la chambre"}", if (reliee) modele.ifEmpty { "Reliée" } + ". Touche pour la remplacer" else "Touche pour la relier", R.drawable.ic_tele) { relier(i) }
     }
     Ligne("Clims", if (climRelie) "Reliées. Touche pour te déconnecter" else "Touche pour les relier", R.drawable.ic_clim) { compte() }
+    Ligne("Essai des touches", "Pour trouver ce que ta télé accepte", R.drawable.ic_tele) { essai() }
     Ligne("Envoyer un rapport", "En cas de souci, à coller dans la conversation avec Claude", R.drawable.ic_sources) { rapport() }
 }

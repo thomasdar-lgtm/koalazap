@@ -111,7 +111,7 @@ class Actions(
     val nuit: () -> Unit = {},
 )
 
-enum class Panneau { AMBIANCES, SOURCES, APPLIS, CLAVIER, REGLAGES, CLIM, RELIER, COMPTE }
+enum class Panneau { AMBIANCES, SOURCES, APPLIS, CLAVIER, REGLAGES, CLIM, RELIER, COMPTE, ESSAI }
 
 /**
  * Appui avec vibration et léger enfoncement de la lumière. [repete] : l'action continue tant qu'on reste appuyé.

@@ -64,7 +64,8 @@ class MainActivity : ComponentActivity() {
             Panneau.REGLAGES -> PanneauReglages(
                 BuildConfig.VERSION_NAME, m.teles.map { Triple(it.piece, it.nom, it.lien != Lien.NON_RELIEE) }, m.clims.relie,
                 { i -> m.actions.piece(i); m.actions.relierTele() }, { if (m.clims.relie) m.clims.deconnecter() else m.panneau = Panneau.COMPTE }, ::envoyer,
-            )
+            ) { m.panneau = Panneau.ESSAI }
+            Panneau.ESSAI -> PanneauEssai { t.essai(it) }
         }
     }
 

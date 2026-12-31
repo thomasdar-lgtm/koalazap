@@ -138,6 +138,7 @@ class Tele(ctx: Context, private val scope: CoroutineScope, val piece: String) {
             val v = p.optJSONObject("volumeStatus") ?: p
             scope.launch(Dispatchers.Main) { if (v.has("volume")) volume = v.optInt("volume"); muet = v.optBoolean("muteStatus", v.optBoolean("muted", false)) }
         }
+        runCatching { l.sortieSon() }.onSuccess { Journal.noter("$piece : sortie du son $it") }.onFailure { Journal.noter("$piece : sortie du son, ${it.message}") }
         runCatching { l.adresses() }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { prefs.edit().putString("mac_$adr", it.joinToString(",")).apply() }
         runCatching { l.entrees() }.onSuccess { r -> scope.launch(Dispatchers.Main) { entrees = r } }.onFailure { Journal.noter("$piece : prises, ${it.message}") }
         runCatching { l.applis() }.onSuccess { r -> scope.launch(Dispatchers.Main) { applis = r } }.onFailure { Journal.noter("$piece : applis, ${it.message}") }
@@ -156,6 +157,14 @@ class Tele(ctx: Context, private val scope: CoroutineScope, val piece: String) {
     fun touche(t: String) = ordre(t) { it.touche(t) }
     fun son(plus: Boolean) = ordre("son") { it.lancer(if (plus) "audio/volumeUp" else "audio/volumeDown") }
     fun lecture() { enPause = !enPause; touche(if (enPause) "PAUSE" else "PLAY") }
+    /** Essais de méthodes, pour trouver celle que la télé accepte. */
+    fun essai(n: Int) = ordre("essai $n") { l ->
+        when (n) {
+            1 -> l.touche("DOWN"); 2 -> l.toucheEssai("DOWN", false); 3 -> l.toucheEssai("DOWN", true)
+            4 -> l.lancer("media.controls/pause"); 5 -> l.lancer("media.controls/play")
+            6 -> l.touche("VOLUMEUP"); 7 -> l.toucheEssai("VOLUMEUP", true)
+        }
+    }
     fun ouvrir(id: String) = ordre("ouvrir $id") { it.ouvrirAppli(id) }
     fun ecrire(t: String) = ordre("clavier") { it.ecrire(t) }
     suspend fun image(url: String) = withContext(Dispatchers.IO) { runCatching { lg?.image(url) }.getOrNull() }
