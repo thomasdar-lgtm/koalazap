@@ -32,6 +32,10 @@ class Lg(private val ip: String, private var cle: String, private val portS: Int
     private val numero = AtomicInteger()
     /** Appelé quand la télé coupe la connexion (extinction, Wi-Fi). */
     var surCoupure: () -> Unit = {}
+    /** Pour le rapport : ce que la télé répond ou refuse. */
+    var noter: (String) -> Unit = {}
+    private val envois = ConcurrentHashMap<String, String>()
+    var adresseJointe = ""; private set
     @Volatile var ouverte = false; private set
 
     /**
@@ -83,7 +87,7 @@ class Lg(private val ip: String, private var cle: String, private val portS: Int
             override fun onClosing(w: WebSocket, c: Int, r: String) { w.close(1000, null); perdue(w) }
         })
         try { pret.get(7, TimeUnit.SECONDS) } catch (e: Exception) { w.cancel(); throw IOException(e.cause ?: e) }
-        ws = w
+        ws = w; adresseJointe = url
         return w
     }
 
@@ -96,7 +100,12 @@ class Lg(private val ip: String, private var cle: String, private val portS: Int
 
     private fun recevoir(m: JSONObject) {
         val id = m.optString("id"); val p = m.optJSONObject("payload") ?: JSONObject()
-        suivis[id]?.let { f -> if (m.optString("type") == "response" && p.optBoolean("returnValue", true)) runCatching { f(p) }; return }
+        envois.remove(id)?.let { u ->
+            val ok = m.optString("type") == "response" && p.optBoolean("returnValue", true)
+            noter(if (ok) "télé : $u accepté" else "télé : $u refusé, " + m.optString("error").ifEmpty { p.optString("errorText", p.toString().take(120)) })
+            return
+        }
+        suivis[id]?.let { f -> if (m.optString("type") == "response" && p.optBoolean("returnValue", true)) runCatching { f(p) } else noter("télé : suivi refusé, " + m.optString("error").ifEmpty { p.optString("errorText") }); return }
         when (m.optString("type")) {
             "registered" -> attentes[id]?.complete(p)
             "response" -> if (id == "register_0") { if (p.optString("pairingType") == "PROMPT") demande() }
@@ -119,8 +128,10 @@ class Lg(private val ip: String, private var cle: String, private val portS: Int
 
     /** Envoie sans attendre de réponse : pour les appuis répétés. */
     fun lancer(adresse: String, p: JSONObject? = null) {
-        val m = JSONObject().put("type", "request").put("id", "zap_${numero.incrementAndGet()}").put("uri", "ssap://$adresse"); if (p != null) m.put("payload", p)
-        if (ws?.send(m.toString()) != true) throw IOException("Télé déconnectée")
+        val id = "zap_${numero.incrementAndGet()}"
+        val m = JSONObject().put("type", "request").put("id", id).put("uri", "ssap://$adresse"); if (p != null) m.put("payload", p)
+        envois[id] = adresse
+        if (ws?.send(m.toString()) != true) { envois.remove(id); throw IOException("Télé déconnectée") }
     }
 
     /** Reçoit l'état actuel, puis chaque changement. */
@@ -144,13 +155,15 @@ class Lg(private val ip: String, private var cle: String, private val portS: Int
         if (pointeur?.send(m) == true) return
         val pret = CompletableFuture<WebSocket>()
         val adresse = demander("com.webos.service.networkinput/getPointerInputSocket").getString("socketPath")
+        noter("touches : ouverture de " + adresse.substringBefore("/resources"))
         client.newWebSocket(Request.Builder().url(adresse).build(), object : WebSocketListener() {
             override fun onOpen(w: WebSocket, r: Response) { pret.complete(w) }
-            override fun onFailure(w: WebSocket, t: Throwable, r: Response?) { pret.completeExceptionally(t); if (pointeur === w) pointeur = null }
-            override fun onClosing(w: WebSocket, c: Int, r: String) { w.close(1000, null); if (pointeur === w) pointeur = null }
+            override fun onMessage(w: WebSocket, t: String) { noter("touches : la télé répond " + t.take(80)) }
+            override fun onFailure(w: WebSocket, t: Throwable, r: Response?) { noter("touches : coupé, ${t.javaClass.simpleName} ${t.message}"); pret.completeExceptionally(t); if (pointeur === w) pointeur = null }
+            override fun onClosing(w: WebSocket, c: Int, r: String) { noter("touches : fermé par la télé ($c $r)"); w.close(1000, null); if (pointeur === w) pointeur = null }
         })
         val w = try { pret.get(6, TimeUnit.SECONDS) } catch (e: Exception) { throw IOException("Touches refusées par la télé", e) }
-        pointeur = w; w.send(m)
+        noter("touches : ouvert"); pointeur = w; w.send(m)
     }
 
     /** Appli ou prise affichée, par exemple com.webos.app.hdmi1. */

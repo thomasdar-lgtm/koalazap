@@ -22,7 +22,7 @@ object Journal {
     private val lignes = ArrayDeque<String>()
     @Synchronized fun noter(t: String) {
         if (lignes.lastOrNull()?.substringAfter(' ') == t) return
-        lignes.addLast(SimpleDateFormat("HH:mm:ss", Locale.FRANCE).format(Date()) + " " + t); if (lignes.size > 150) lignes.removeFirst()
+        lignes.addLast(SimpleDateFormat("HH:mm:ss", Locale.FRANCE).format(Date()) + " " + t); if (lignes.size > 400) lignes.removeFirst()
     }
     @Synchronized fun texte() = lignes.joinToString("\n")
 }
@@ -118,6 +118,8 @@ class Tele(ctx: Context, private val scope: CoroutineScope, val piece: String) {
         val cle = try { l.connecter(surDemande = { scope.launch(Dispatchers.Main) { lien = Lien.A_ACCEPTER } }) } catch (e: Exception) { l.close(); throw e }
         prefs.edit().putString("lg_$adr", cle).putBoolean("sans_$adr", l.sansSignature).apply()
         lg = l
+        l.noter = { Journal.noter("$piece : $it") }
+        Journal.noter("$piece : connectée par ${l.adresseJointe.substringBefore("//")}, ${if (l.sansSignature) "sans signature" else "signée"}")
         l.surCoupure = { scope.launch(Dispatchers.Main) { if (lg === l) { lien = Lien.ETEINTE; volume = null } } }
         scope.launch(Dispatchers.Main) { veille = false; lien = Lien.RELIEE; erreur = "" }
         l.suivre("com.webos.service.tvpower/power/getPowerState") { p ->
@@ -145,7 +147,8 @@ class Tele(ctx: Context, private val scope: CoroutineScope, val piece: String) {
     private fun ordre(nom: String, f: (Lg) -> Unit) {
         scope.launch(fil) {
             val l = lg
-            if (l == null || !l.ouverte) return@launch
+            if (l == null || !l.ouverte) { Journal.noter("$piece : $nom ignoré, télé pas connectée"); return@launch }
+            Journal.noter("$piece : envoi $nom")
             runCatching { f(l) }.onFailure { e -> Journal.noter("$piece : $nom, ${e.message}"); scope.launch(Dispatchers.Main) { erreur = "La télé n'a pas accepté : $nom" } }
         }
     }
