@@ -163,14 +163,29 @@ class Tele(ctx: Context, private val scope: CoroutineScope, val piece: String) {
         arreter(); prefs.edit().remove("lg_$ip").apply(); lien = Lien.RECHERCHE; demarrer()
     }
 
-    /** Essais de méthodes, pour trouver celle que la télé accepte. */
-    fun essai(n: Int) = ordre("essai $n") { l ->
-        when (n) {
-            1 -> l.touche("DOWN"); 2 -> l.toucheEssai("DOWN", false); 3 -> l.toucheEssai("DOWN", true)
-            4 -> l.lancer("media.controls/pause"); 5 -> l.lancer("media.controls/play")
-            6 -> l.touche("VOLUMEUP"); 7 -> l.toucheEssai("VOLUMEUP", true)
-            8 -> { val v = l.volume(); l.demander("audio/setVolume", org.json.JSONObject().put("volume", (v.toIntOrNull() ?: 10) + 2)); Thread.sleep(500); Journal.noter("$piece : son avant $v, après " + l.volume()) }
-            9 -> l.lancer("com.webos.service.ime/sendEnterKey")
+    var diagnostic by mutableStateOf(""); private set
+    private var enDiagnostic = false
+
+    /** Deux mesures : la connexion habituelle, puis une connexion neuve faite comme dans l'essai du 20 décembre. */
+    fun diagnostiquer() {
+        if (enDiagnostic) return
+        val l = lg?.takeIf { it.ouverte } ?: run { diagnostic = "Allume d'abord la télé et attends que Koalazap soit connectée."; return }
+        enDiagnostic = true; diagnostic = "Diagnostic en cours, environ 30 secondes. Ne touche à rien."
+        val note = { t: String -> Journal.noter("$piece : $t") }
+        scope.launch {
+            val texte = try {
+                withContext(Dispatchers.IO) {
+                    val a = Diagnostic.mesurer(l, "habituel", note)
+                    withContext(Dispatchers.Main) { arreter() }
+                    Thread.sleep(1500)
+                    val n = Lg(ip, prefs.getString("lg_$ip", "")!!); n.noter = note
+                    val b = try { n.connecter(); Diagnostic.mesurer(n, "neuf", note) } finally { n.close() }
+                    fun ligne(t: String, r: List<Pair<String, Boolean>>) = t + " : " + r.joinToString { (q, ok) -> q + if (ok) " oui" else " non" }
+                    ligne("Connexion habituelle", a) + "\n" + ligne("Connexion neuve", b)
+                }
+            } catch (e: Exception) { note("diagnostic interrompu, ${e.message}"); "Diagnostic interrompu : ${e.message}" }
+            diagnostic = "$texte\nEnvoie maintenant le rapport."; enDiagnostic = false
+            demarrer()
         }
     }
     fun ouvrir(id: String) = ordre("ouvrir $id") { it.ouvrirAppli(id) }

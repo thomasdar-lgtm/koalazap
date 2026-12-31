@@ -23,6 +23,7 @@ fun main(a: Array<String>) {
     verifier("applis et prises", l.applis().size == 2 && l.entrees().single().nom == "Box")
     l.demander("audio/volumeUp"); verifier("erreur remontee", runCatching { l.demander("audio/volumeDown") }.exceptionOrNull()?.message == "404 no such service")
     l.touche("VOLUMEUP"); l.touche("ENTER"); verifier("adresses", l.adresses().size == 2); verifier("prises " + l.prises(), l.prises() == "hdmi1=Box")
+    val d = Diagnostic.mesurer(l, "banc") { println("     $it") }; verifier("diagnostic : la tele reagit", d.size == 3 && d.all { it.second })
     Thread.sleep(300); l.close(); verifier("reveil", Lg.paquetReveil("AA:BB:CC:00:11:22").size == 102)
     kotlin.system.exitProcess(0)
 }

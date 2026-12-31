@@ -58,7 +58,12 @@ SON=12; APPLI='com.webos.app.home'; SUIVIS={}
 async def lg(ws):
     global SON,APPLI
     if ws.request.path=='/pointeur':
-        async for m in ws: log('lg: pointeur',repr(m))
+        async for m in ws:
+            log('lg: pointeur',repr(m)); n=m.split('name:')[-1].strip()
+            if os.environ.get('SOURDE'): continue
+            if n=='VOLUMEUP': SON+=1
+            if n=='VOLUMEDOWN': SON-=1
+            if n=='HOME': APPLI='com.webos.app.home'
         return
     async for m in ws:
         m=json.loads(m); rep=lambda p,t='response':ws.send(json.dumps({'type':t,'id':m['id'],'payload':p}))

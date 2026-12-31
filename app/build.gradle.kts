@@ -12,8 +12,8 @@ android {
         applicationId = "com.koala.zap"
         minSdk = 31
         targetSdk = 35
-        versionCode = 9
-        versionName = "0.2.4"
+        versionCode = 10
+        versionName = "0.2.5"
     }
 
     signingConfigs {

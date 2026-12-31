@@ -179,17 +179,13 @@ fun PanneauClim(mode: String, vitesse: String, changer: (String, String) -> Unit
 }
 
 @Composable
-fun PanneauEssai(reassocier: () -> Unit, essai: (Int) -> Unit) {
-    Titre("Essai des touches")
-    Ligne("Associer à nouveau", "Oublie l'accord actuel ; accepte la demande qui s'affiche sur la télé", R.drawable.ic_tele) { reassocier() }
-    Note("Mets la télé sur son écran d'accueil, puis touche chaque ligne et regarde si la télé réagit")
-    Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
-    listOf("1. Flèche bas" to "Méthode actuelle", "2. Flèche bas" to "Connexion neuve", "3. Flèche bas" to "Connexion non chiffrée",
-        "4. Pause" to "Commandes de lecture, pendant une vidéo", "5. Lecture" to "Commandes de lecture, pendant une vidéo",
-        "6. Son +" to "Touche de télécommande, méthode actuelle", "7. Son +" to "Touche de télécommande, non chiffrée",
-        "8. Son de la télé + 2" to "Réglage direct, le chiffre est noté dans le rapport", "9. OK" to "Touche Entrée du clavier de la télé",
-    ).forEachIndexed { i, (n, d) -> Ligne(n, d) { essai(i + 1) } }
-    }
+fun PanneauEssai(resultat: String, reassocier: () -> Unit, diagnostiquer: () -> Unit, rapport: () -> Unit) {
+    Titre("Diagnostic de la télé")
+    Note("Koalazap monte le son d'un cran, ouvre KoalaTV puis revient à l'accueil, et vérifie que la télé suit.")
+    Ligne("Lancer le diagnostic", "Environ 30 secondes, télé allumée", R.drawable.ic_tele) { diagnostiquer() }
+    if (resultat.isNotEmpty()) Note(resultat, Ivoire)
+    Ligne("Envoyer le rapport", "À coller dans la conversation avec Claude", R.drawable.ic_sources) { rapport() }
+    Ligne("Associer à nouveau", "Oublie l'accord actuel ; accepte la demande sur la télé", R.drawable.ic_tele) { reassocier() }
 }
 
 @Composable
@@ -199,6 +195,6 @@ fun PanneauReglages(version: String, pieces: List<Triple<String, String, Boolean
         Ligne("Télé ${if (nom == "Salon") "du salon" else "de la chambre"}", if (reliee) modele.ifEmpty { "Reliée" } + ". Touche pour la remplacer" else "Touche pour la relier", R.drawable.ic_tele) { relier(i) }
     }
     Ligne("Clims", if (climRelie) "Reliées. Touche pour te déconnecter" else "Touche pour les relier", R.drawable.ic_clim) { compte() }
-    Ligne("Essai des touches", "Pour trouver ce que ta télé accepte", R.drawable.ic_tele) { essai() }
+    Ligne("Diagnostic de la télé", "Vérifie que la télé réagit aux ordres", R.drawable.ic_tele) { essai() }
     Ligne("Envoyer un rapport", "En cas de souci, à coller dans la conversation avec Claude", R.drawable.ic_sources) { rapport() }
 }

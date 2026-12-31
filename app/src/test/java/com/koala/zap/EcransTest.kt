@@ -34,6 +34,7 @@ class EcransTest {
     @Test fun ambiances() = photo("6-ambiances") { Telecommande(Vue(clim = chauffe, climTexte = "21°, chauffe"), Actions()); Tiroir(true, {}) { PanneauAmbiances("Salon", {}, {}, {}, {}) } }
     @Test fun applis() = photo("7-applis") { Telecommande(Vue(), Actions()); Tiroir(true, {}) { PanneauEntrees("Applis", "", listOf("KoalaTV", "Galerie", "Navigateur", "Musique", "Homebrew Channel", "Réglages").map { Lg.Entree(it, it, "") }, "KoalaTV", { null }) {} } }
     @Test fun reglagesClim() = photo("8-clim-reglages") { Telecommande(Vue(section = Section.CLIM, clim = chauffe), Actions()); Tiroir(true, {}) { PanneauClim("1", "0") { _, _ -> } } }
+    @Test fun diagnostic() = photo("10-diagnostic") { Telecommande(Vue(), Actions()); Tiroir(true, {}) { PanneauEssai("Connexion habituelle : son oui, touche son non, touche Accueil non\nConnexion neuve : son oui, touche son non, touche Accueil non\nEnvoie maintenant le rapport.", {}, {}, {}) } }
     @Test fun reglages() = photo("9-reglages") { Telecommande(Vue(), Actions()); Tiroir(true, {}) { PanneauReglages("0.2.0", listOf(Triple("Salon", "OLED55G45LW", true), Triple("Chambre", "", false)), false, {}, {}, {}) } }
 
     @Test fun chaqueBoutonEnvoieLeBonOrdre() {
