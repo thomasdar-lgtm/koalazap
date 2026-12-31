@@ -157,12 +157,20 @@ class Tele(ctx: Context, private val scope: CoroutineScope, val piece: String) {
     fun touche(t: String) = ordre(t) { it.touche(t) }
     fun son(plus: Boolean) = ordre("son") { it.lancer(if (plus) "audio/volumeUp" else "audio/volumeDown") }
     fun lecture() { enPause = !enPause; touche(if (enPause) "PAUSE" else "PLAY") }
+    /** Oublie la clé donnée par la télé et redemande son accord, comme une première fois. */
+    fun reassocier() {
+        Journal.noter("$piece : nouvelle association, ancienne clé oubliée")
+        arreter(); prefs.edit().remove("lg_$ip").apply(); lien = Lien.RECHERCHE; demarrer()
+    }
+
     /** Essais de méthodes, pour trouver celle que la télé accepte. */
     fun essai(n: Int) = ordre("essai $n") { l ->
         when (n) {
             1 -> l.touche("DOWN"); 2 -> l.toucheEssai("DOWN", false); 3 -> l.toucheEssai("DOWN", true)
             4 -> l.lancer("media.controls/pause"); 5 -> l.lancer("media.controls/play")
             6 -> l.touche("VOLUMEUP"); 7 -> l.toucheEssai("VOLUMEUP", true)
+            8 -> { val v = l.volume(); l.demander("audio/setVolume", org.json.JSONObject().put("volume", (v.toIntOrNull() ?: 10) + 2)); Thread.sleep(500); Journal.noter("$piece : son avant $v, après " + l.volume()) }
+            9 -> l.lancer("com.webos.service.ime/sendEnterKey")
         }
     }
     fun ouvrir(id: String) = ordre("ouvrir $id") { it.ouvrirAppli(id) }

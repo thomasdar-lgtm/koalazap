@@ -179,13 +179,15 @@ fun PanneauClim(mode: String, vitesse: String, changer: (String, String) -> Unit
 }
 
 @Composable
-fun PanneauEssai(essai: (Int) -> Unit) {
+fun PanneauEssai(reassocier: () -> Unit, essai: (Int) -> Unit) {
     Titre("Essai des touches")
     Note("Mets la télé sur son écran d'accueil, puis touche chaque ligne et regarde si la télé réagit")
     listOf("1. Flèche bas" to "Méthode actuelle", "2. Flèche bas" to "Connexion neuve", "3. Flèche bas" to "Connexion non chiffrée",
         "4. Pause" to "Commandes de lecture, pendant une vidéo", "5. Lecture" to "Commandes de lecture, pendant une vidéo",
         "6. Son +" to "Touche de télécommande, méthode actuelle", "7. Son +" to "Touche de télécommande, non chiffrée",
+        "8. Son de la télé + 2" to "Réglage direct, le chiffre est noté dans le rapport", "9. OK" to "Touche Entrée du clavier de la télé",
     ).forEachIndexed { i, (n, d) -> Ligne(n, d) { essai(i + 1) } }
+    Ligne("Associer à nouveau", "Oublie l'accord actuel ; accepte la demande qui s'affiche sur la télé", R.drawable.ic_tele) { reassocier() }
 }
 
 @Composable
